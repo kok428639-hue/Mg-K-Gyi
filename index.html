@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mg.K.Gyi</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif;padding:18px}
+h1{color:#20d49a;text-align:center}
+.box{background:#1e293b;padding:16px;border-radius:14px;margin:14px 0}
+input,button{padding:13px;border-radius:9px;border:0;font-size:16px;margin:4px}
+input{width:100%;background:#334155;color:white}
+button{cursor:pointer;font-weight:bold}
+.green{background:#10b981;color:white}
+.red{background:#ef4444;color:white}
+.blue{background:#3b82f6;color:white}
+.gray{background:#475569;color:white}
+.signal{text-align:center;font-size:25px;padding:20px;color:#20d49a}
+.row{display:flex;gap:6px}
+.row button{flex:1}
+li{padding:9px;border-bottom:1px solid #475569}
+</style>
+</head>
+<body>
+
+<h1>Mg.K.Gyi</h1>
+<p style="text-align:center">AUTOMATIC FORMULA SYSTEM</p>
+
+<div class="box">
+<h3>Formula အသစ်ထည့်ရန်</h3>
+<input id="fname" placeholder="Formula နာမည်">
+<input id="pattern" placeholder="ဥပမာ SBB, BSS, SSB">
+<button class="green" onclick="addFormula()">ADD FORMULA</button>
+<h3>သိမ်းထားသော Formula များ</h3>
+<ul id="formulas"></ul>
+</div>
+
+<div class="box">
+<h3>လက်ရှိ Signal</h3>
+<div class="signal" id="signal">WAITING...</div>
+<p id="matched">Formula မတွေ့သေးပါ</p>
+</div>
+
+<div class="box">
+<h3>နောက်ဆုံးထွက်ရလဒ် ထည့်ရန်</h3>
+<div class="row">
+<button class="green" onclick="addResult('S')">S</button>
+<button class="red" onclick="addResult('B')">B</button>
+</div>
+<p id="history">History: -</p>
+</div>
+
+<div class="box">
+<h3>ဇတိုးစနစ်</h3>
+<p>လက်ရှိဇ: <b id="unit">1</b> ဇ</p>
+<p>နောက်တစ်ကြိမ်: <b id="next">1</b> ဇ</p>
+</div>
+
+<div class="box">
+<h3>မှတ်တမ်း</h3>
+<p>WIN: <span id="wins">0</span></p>
+<p>LOSE: <span id="losses">0</span></p>
+<p>Win Rate: <span id="rate">0%</span></p>
+<button class="gray" onclick="resetAll()">RESET ALL</button>
+</div>
+
+<script>
+let formulas=JSON.parse(localStorage.getItem('mgformulas')||'[]');
+let history=JSON.parse(localStorage.getItem('mghistory')||'[]');
+let wins=0,losses=0,unit=1,pending=null;
+
+function save(){
+ localStorage.setItem('mgformulas',JSON.stringify(formulas));
+ localStorage.setItem('mghistory',JSON.stringify(history));
+}
+
+function addFormula(){
+ let name=document.getElementById('fname').value.trim();
+ let p=document.getElementById('pattern').value.toUpperCase().trim();
+ if(!name||!/^[SB]+$/.test(p)){alert('Formula ကို မှန်ကန်စွာထည့်ပါ');return}
+ formulas.push({name,pattern:p});
+ save();show();
+ document.getElementById('fname').value='';
+ document.getElementById('pattern').value='';
+}
+
+function show(){
+ document.getElementById('formulas').innerHTML=formulas.map((f,i)=>
+ `<li>${f.name}: <b>${f.pattern}</b>
+ <button class="red" onclick="del(${i})">ဖျက်</button></li>`).join('');
+ document.getElementById('history').innerText='History: '+history.join(' → ');
+ document.getElementById('wins').innerText=wins;
+ document.getElementById('losses').innerText=losses;
+ let total=wins+losses;
+ document.getElementById('rate').innerText=total?(wins/total*100).toFixed(1)+'%':'0%';
+ document.getElementById('unit').innerText=unit;
+ document.getElementById('next').innerText=unit;
+}
+
+function del(i){formulas.splice(i,1);save();check();show()}
+
+function check(){
+ if(pending)return;
+ let found=formulas.filter(f=>history.length>=f.pattern.length&&
+ history.slice(-f.pattern.length).join('')===f.pattern);
+ if(found.length){
+  found.sort((a,b)=>0);
+  pending={prediction:found[0].pattern[0],formula:found[0].name};
+  document.getElementById('signal').innerText='ခန့်မှန်းချက်: '+pending.prediction;
+  document.getElementById('matched').innerText='ကိုက်ညီသော Formula: '+pending.formula;
+ }else{
+  document.getElementById('signal').innerText='WAITING / SKIP';
+  document.getElementById('matched').innerText='Formula မပြည့်သေးပါ';
+ }
+}
+
+function addResult(r){
+ if(pending){
+  if(r===pending.prediction){wins++;unit=1;alert('WIN!')}
+  else{losses++;unit*=3;alert('LOSE!')}
+  pending=null;
+ }
+ history.push(r);
+ if(history.length>100)history.shift();
+ save();check();show();
+}
+
+function resetAll(){
+ if(!confirm('မှတ်တမ်းအားလုံး ဖျက်မှာသေချာလား?'))return;
+ history=[];wins=0;losses=0;unit=1;pending=null;
+ save();check();show();
+}
+show();check();
+</script>
+</body>
+  </html>
